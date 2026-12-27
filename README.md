@@ -122,6 +122,44 @@ WBC_TEST_TRAINING=1 uv run python -m pytest -q
 
 </details>
 
+## Citation
+
+If you use Humaniom-WBC in your research, please cite the technical blog or the relevant papers.
+
+**[Technical blog](https://logosintelligence.ai/research/humaniom-wbc/)**
+
+```bibtex
+@misc{gu2026humaniomwbcblog,
+  title        = {{Humaniom-WBC}: A Unified System for High-Fidelity Humanoid Whole-Body Data Collection},
+  author       = {Gu, Chun and Song, Nan and Zhang, Juntong and Li, Jingyu and Wei, Xiaofei and Zhang, Li},
+  year         = {2026},
+  howpublished = {Technical blog},
+  url          = {https://logosintelligence.ai/research/humaniom-wbc/}
+}
+```
+
+**[SMR paper](https://logosintelligencelab.github.io/SMR/)**
+
+```bibtex
+@article{gu2026smr,
+  title   = {{SMR}: Learning Streaming Motion Retargeting from Human Motion Semantics},
+  author  = {Gu, Chun and Zhang, Juntong and Li, Jingyu and Zhang, Li},
+  journal = {arXiv preprint},
+  year    = {2026}
+}
+```
+
+**Humaniom-WBC paper (coming soon)**
+
+```bibtex
+@article{gu2027humaniomwbc,
+  title   = {{Humaniom-WBC}: A Unified System for High-Fidelity Humanoid Whole-Body Data Collection},
+  author  = {Gu, Chun and Song, Nan and Zhang, Juntong and Li, Jingyu and Wei, Xiaofei and Zhang, Li},
+  journal = {arXiv preprint},
+  year    = {2027}
+}
+```
+
 ## Acknowledgements
 
 Built on [MimicLite](https://github.com/EGalahad/mimic-lite), [SuperMimic](https://github.com/HybridRobotics/supermimic), [Sim2Real](https://github.com/EGalahad/sim2real), [mjlab](https://github.com/mujocolab/mjlab), [RSL-RL](https://github.com/leggedrobotics/rsl_rl), and [Unitree RL mjlab](https://github.com/unitreerobotics/unitree_rl_mjlab).
