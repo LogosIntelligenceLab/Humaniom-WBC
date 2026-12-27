@@ -1,0 +1,34 @@
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Local Python environments and package builds
+.venv/
+*.egg-info/
+/build/
+/dist/
+
+# Local credentials and generated models
+.env
+.env.*
+!.env.example
+*.pt
+*.onnx
+*.memmap
+
+# IDE and local run outputs
+.idea
+.vscode/
+.codex/
+skills
+outputs
+logs
+wandb
+MUJOCO_LOG.TXT
+/configs/local/
+/data/
+/checkpoints/

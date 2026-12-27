@@ -1,0 +1,31 @@
+Third-party sources in Humaniom-WBC
+
+The Apache License 2.0 in the repository root applies to Humaniom-WBC's
+original work. Third-party components retain their respective terms.
+
+Motion tracking and learning
+- The tracking environment, observation transforms and G1 configuration
+  adapt parts of MimicLite and active-adaptation.
+  https://github.com/EGalahad/mimic-lite
+  https://github.com/Agent-3154/active-adaptation
+- The quaternion and rotation utilities in src/tasks/wbc/utils/math.py
+  include adaptations of Isaac Lab and PyTorch3D routines.
+  See IsaacLab.txt and PyTorch3D.txt.
+  https://github.com/isaac-sim/IsaacLab
+  https://github.com/facebookresearch/pytorch3d
+- MIT notices for portions of the learning code are preserved in
+  src/tasks/wbc/rl/algorithms/gae.py, src/tasks/wbc/rl/env/transition.py
+  and src/tasks/wbc/rl/storage/rollout_storage.py.
+
+Robot assets and examples
+- The robot configurations and assets under src/assets/robots include
+  material from Unitree RL mjlab and Unitree ROS. The G1 wrist meshes
+  with the 5010 suffix are covered by the notice in Unitree-ROS.txt.
+  https://github.com/unitreerobotics/unitree_rl_mjlab
+  https://github.com/unitreerobotics/unitree_ros
+- The G1 Mode 15 MJCF uses the g1_xmls model with local mesh paths.
+  https://huggingface.co/elijahgalahad/g1_xmls/tree/1c1d082f299126b9272e81c04121ff347c97fa8f
+- The example motions are derived from the Unitree RL Lab Take102 dance.
+  The R1 and H2 versions were retargeted with UMR.
+  https://github.com/unitreerobotics/unitree_rl_lab
+  https://github.com/hanyang9/UMR
