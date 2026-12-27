@@ -122,9 +122,9 @@ WBC_TEST_TRAINING=1 uv run python -m pytest -q
 
 </details>
 
-## Citation
+## BibTeX
 
-If you use Humaniom-WBC in your research, please cite the technical blog or the relevant papers.
+If you find Humaniom-WBC useful in your research, please cite the technical blog or the relevant papers.
 
 **[Technical blog](https://logosintelligence.ai/research/humaniom-wbc/)**
 
