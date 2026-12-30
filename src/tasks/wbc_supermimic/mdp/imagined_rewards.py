@@ -48,6 +48,17 @@ def self_collisions(inputs, term, prediction):
   return prediction.squeeze(-1)
 
 
+def motion_quality(inputs, term):
+  return term.score(
+    inputs.start["ankle_qacc"],
+    inputs.ref_body_pos,
+    inputs.ref_body_quat,
+    inputs.body.position[:, term.rows],
+    inputs.body.orientation[:, term.rows],
+    inputs.origin,
+  )
+
+
 def _feet_elapsed(body, start, term):
   height = rewards.foot_height(term, body.position)
   return start["air_time"] + term.air_time_increment(term.height_ratio(height))

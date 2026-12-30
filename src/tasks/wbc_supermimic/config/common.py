@@ -4,7 +4,6 @@ from src.tasks.wbc.mdp import rewards
 from src.tasks.wbc.wbc_env_cfg import WbcEnvCfg
 from src.tasks.wbc_supermimic.mdp import imagined_rewards
 from src.tasks.wbc_supermimic.mdp.events import push_with_step_flag
-from src.tasks.wbc_supermimic.mdp.motion_quality import imagined_quality
 
 
 def with_supermimic(cfg: WbcEnvCfg) -> WbcEnvCfg:
@@ -19,7 +18,7 @@ def with_supermimic(cfg: WbcEnvCfg) -> WbcEnvCfg:
       imagined_rewards.self_collisions,
       rewards.self_collision_target,
     ),
-    ("loco/motion_quality", imagined_quality, None),
+    ("loco/motion_quality", imagined_rewards.motion_quality, None),
     ("loco/feet_air_time", imagined_rewards.feet_air_time, rewards.foot_contact_target),
   ):
     term = cfg.rewards[name]

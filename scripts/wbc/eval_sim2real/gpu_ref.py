@@ -1,4 +1,4 @@
-"""Batched forward kinematics for the Unitree reference trajectories."""
+"""Batched forward kinematics for the humanoid reference trajectories."""
 
 import torch
 

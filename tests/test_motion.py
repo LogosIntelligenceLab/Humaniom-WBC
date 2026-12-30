@@ -80,7 +80,7 @@ def test_qpos_resampling_and_validation(tmp_path):
     load_qpos(path)
 
 
-@pytest.mark.parametrize("robot", ["g1", "h2", "r1"])
+@pytest.mark.parametrize("robot", ["g1", "h2", "r1", "rp1"])
 def test_mjlab_full_body_matches_native_qpos(tmp_path, robot):
   path = tmp_path / "motion.npz"
   with np.load(ROOT / f"examples/{robot}/take102.npz") as clip:
@@ -93,11 +93,38 @@ def test_mjlab_full_body_matches_native_qpos(tmp_path, robot):
     body_pos_w=np.stack([q[:, :3], q[:, :3] + 1], axis=1),
     body_quat_w=np.stack([q[:, 3:7], -q[:, 3:7]], axis=1),
     joint_pos=q[:, 7:],
-    body_names=["pelvis", "torso_link"],
+    body_names=["base_link", "waist_yaw_link"]
+    if robot == "rp1"
+    else ["pelvis", "torso_link"],
     joint_names=names,
     fps=[25],
   )
   np.testing.assert_array_equal(load_qpos(path, robot=robot), expected)
+
+
+def test_partymimic_rp1_layout(tmp_path):
+  path = tmp_path / "dance.npz"
+  config = tmp_path / "motions.yaml"
+  config.write_text(
+    "sources: {dance: {path: ./dance.npz, weight: 1, layout: mjlab_rp1}}"
+  )
+  layout = load_motion_config(config).sources["dance"].layout
+  q = load_qpos(ROOT / "examples/rp1/take102.npz", robot="rp1")[:8]
+  fields = dict(
+    body_pos_w=q[:, None, :3], body_quat_w=q[:, None, 3:7], joint_pos=q[:, 7:], fps=[50]
+  )
+  np.savez(path, **fields)
+  np.testing.assert_allclose(load_qpos(path, robot="rp1", layout=layout), q)
+  with pytest.raises(ValueError, match="Missing joint order"):
+    load_qpos(path, robot="rp1")
+  with pytest.raises(ValueError, match="layout"):
+    load_qpos(path, robot="r1", layout=layout)
+  np.savez(path, **fields, body_names=["pelvis"])
+  with pytest.raises(ValueError, match="Expected base_link"):
+    load_qpos(path, robot="rp1", layout=layout)
+  np.savez(path, **fields, joint_names=joint_order("rp1")[::-1])
+  with pytest.raises(ValueError, match="joint order"):
+    load_qpos(path, robot="rp1", layout=layout)
 
 
 def test_mjlab_layout_and_manifest(tmp_path):
@@ -365,7 +392,7 @@ def test_qpos_needs_an_order_and_accepts_motiondecode_manifest(tmp_path):
     load_qpos(path, robot="h2")
 
 
-@pytest.mark.parametrize("robot", ["g1", "r1", "h2"])
+@pytest.mark.parametrize("robot", ["g1", "r1", "h2", "rp1"])
 def test_ranked_motion_checks_order_before_loading_files(tmp_path, monkeypatch, robot):
   monkeypatch.delenv("WBC_DATA_ROOT", raising=False)
   monkeypatch.setenv("WORLD_SIZE", "1")

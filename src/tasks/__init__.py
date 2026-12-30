@@ -11,12 +11,15 @@ from src.tasks.wbc_supermimic.config.rl_cfg import wbc_supermimic_runner_cfg
 
 def _register_tasks():
   for robot in ROBOTS:
+    vendor = "RoboParty" if robot == "rp1" else "Unitree"
     for suffix, build_env, build_runner in (
       ("", wbc_env_cfg, wbc_ppo_runner_cfg),
       ("-SuperMimic", wbc_supermimic_env_cfg, wbc_supermimic_runner_cfg),
     ):
       for sparse in (False, True):
-        task_id = f"Unitree-{robot.upper()}-WBC{suffix}" + ("-Sparse" if sparse else "")
+        task_id = f"{vendor}-{robot.upper()}-WBC{suffix}" + (
+          "-Sparse" if sparse else ""
+        )
         env = build_env(robot=robot, sparse=sparse)
         register_mjlab_task(
           task_id=task_id,

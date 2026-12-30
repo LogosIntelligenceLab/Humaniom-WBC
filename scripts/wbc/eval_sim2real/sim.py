@@ -1,4 +1,4 @@
-"""Unitree deployment plant, 50 Hz commands and 200 Hz torque control."""
+"""Humanoid deployment plant, 50 Hz commands and 200 Hz torque control."""
 
 import re
 from collections import deque

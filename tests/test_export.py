@@ -27,6 +27,7 @@ from scripts.wbc.eval_sim2real.sim import (
   contact_groups,
   make_plant,
   pelvis_failed,
+  resolve,
 )
 from scripts.wbc.export import export_and_verify
 from src.tasks.wbc.config.env_cfgs import wbc_env_cfg
@@ -47,6 +48,37 @@ def test_g1_sim2real_effort_limits():
     assert by_name[f"{side}_wrist_roll_joint"] == 25
     assert by_name[f"{side}_wrist_pitch_joint"] == 5
     assert by_name[f"{side}_wrist_yaw_joint"] == 5
+
+
+def test_rp1_partymimic_control_parameters():
+  model, names, limits = make_plant("rp1")
+  cfg = wbc_env_cfg(robot="rp1")
+  robot = cfg.scene.entities["robot"]
+  assert model.nq == 35 and names == robot.joint_names_simulation
+  # Group indices in the native PartyMimic leg, waist, arm order.
+  groups = [0, 0, 1, 0, 2, 2] * 2 + [0, 0] + [1, 3, 3, 3, 3, 3, 3] * 2
+  kp, kd, effort, armature = np.array(
+    [
+      [120, 7.5, 140, 0.0290856],
+      [35, 2.5, 55, 0.00884],
+      [25, 1.5, 64, 0.006266268],
+      [12.5, 0.75, 32, 0.00313313],
+    ]
+  )[groups].T
+  training = robot.build().compile()
+  order = np.argsort(training.actuator_trnid[:, 0])
+  np.testing.assert_array_equal(training.actuator_trnid[order, 0], np.arange(1, 29))
+  np.testing.assert_allclose(training.actuator_gainprm[order, 0], kp)
+  np.testing.assert_allclose(training.actuator_biasprm[order, 2], -kd)
+  np.testing.assert_allclose(training.actuator_forcerange[order, 1], effort)
+  np.testing.assert_allclose(training.dof_armature, model.dof_armature)
+  np.testing.assert_allclose(training.dof_frictionloss, model.dof_frictionloss)
+  np.testing.assert_allclose(limits, effort)
+  np.testing.assert_allclose(model.dof_armature[6:], armature)
+  np.testing.assert_allclose(model.dof_frictionloss[6:], 0.1)
+  np.testing.assert_allclose(
+    resolve(cfg.actions["action"].scale, names), 0.25 * effort / kp
+  )
 
 
 def test_g1_reference_rounds_world_poses_after_fk(tmp_path):
@@ -135,7 +167,7 @@ def test_motiondecode_split_weights():
   assert motiondecode_summary(groups) is None
 
 
-@pytest.mark.parametrize("robot", ["g1", "r1", "h2"])
+@pytest.mark.parametrize("robot", ["g1", "r1", "h2", "rp1"])
 def test_take102_examples_have_no_self_collisions(robot):
   model, joints, _ = make_plant(robot)
   data = mujoco.MjData(model)
@@ -222,7 +254,7 @@ def make_checkpoint(path, sparse, robot_name="g1"):
 
 
 @pytest.mark.parametrize("sparse", [False, True])
-@pytest.mark.parametrize("robot", ["g1", "r1", "h2"])
+@pytest.mark.parametrize("robot", ["g1", "r1", "h2", "rp1"])
 def test_export_and_closed_loop(tmp_path, sparse, robot):
   path = tmp_path / "checkpoint.pt"
   make_checkpoint(path, sparse, robot)
@@ -235,7 +267,7 @@ def test_export_and_closed_loop(tmp_path, sparse, robot):
   assert "motion_path" not in motion
   assert motion.get("heading") == ("twist" if robot != "g1" and not sparse else None)
   assert result["max_abs_delta"] < 1e-5
-  expected = (1002, 1098) if robot == "r1" else (1127, 1183)
+  expected = {"r1": (1002, 1098), "rp1": (1102, 1166)}.get(robot, (1127, 1183))
   assert sum(v[0] for v in result["inputs"].values()) == expected[sparse]
   rollout = Rollout(config, delay_ms=15)
   if sparse:
@@ -408,7 +440,7 @@ def test_benchmark_cli(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("sparse", [False, True])
-@pytest.mark.parametrize("robot", ["g1", "r1", "h2"])
+@pytest.mark.parametrize("robot", ["g1", "r1", "h2", "rp1"])
 def test_batched_observations_match_cpu(tmp_path, sparse, robot):
   from scripts.wbc.eval_sim2real.gpu_obs import Observations as Batched
 
@@ -459,19 +491,23 @@ def test_batched_observations_match_cpu(tmp_path, sparse, robot):
   reason="Requires CUDA and ONNX Runtime GPU",
 )
 @pytest.mark.parametrize("sparse", [False, True])
-def test_parallel_rollout(tmp_path, sparse):
+@pytest.mark.parametrize("robot", ["g1", "rp1"])
+def test_parallel_rollout(tmp_path, sparse, robot):
   from scripts.wbc.eval_sim2real.gpu import GpuRollout
 
   path = tmp_path / "checkpoint.pt"
-  make_checkpoint(path, sparse)
+  make_checkpoint(path, sparse, robot)
   cfg, _ = export_and_verify(path, tmp_path)
-  sample = load_qpos(Path(__file__).resolve().parents[1] / "examples/g1/take102.npz")
+  sample = load_qpos(
+    Path(__file__).resolve().parents[1] / "examples" / robot / "take102.npz",
+    robot=robot,
+  )
   shifted = np.repeat(sample[:1], 4, axis=0)
   shifted[1:, 2] += [0.27, 0.50, 0.51]
   motions = [shifted, sample[:7], shifted[::2]]
   jobs = []
   for i, qpos in enumerate(motions):
-    np.savez(tmp_path / f"{i}.npz", qpos=qpos, joint_names=joint_order("g1"))
+    np.savez(tmp_path / f"{i}.npz", qpos=qpos, joint_names=joint_order(robot))
     jobs.append((tmp_path / f"{i}.npz", 50, tmp_path / f"trace{i}.npz"))
   delay = 25 if sparse else 0
   cpu = Rollout(cfg, delay)
@@ -481,7 +517,7 @@ def test_parallel_rollout(tmp_path, sparse):
   )
   for i, ((path, fps, trace), result) in enumerate(zip(jobs, results, strict=True)):
     reference = tmp_path / f"cpu{i}.npz"
-    baseline = cpu.run(load_qpos(path, source_fps=fps), reference)
+    baseline = cpu.run(load_qpos(path, source_fps=fps, robot=robot), reference)
     for key in ("completed", "frames", "total_frames", "valid_frames"):
       assert result[key] == baseline[key] == native[i][key]
     with np.load(reference) as a, np.load(trace) as b:

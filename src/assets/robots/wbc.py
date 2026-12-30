@@ -20,7 +20,7 @@ def bilateral(link: str) -> tuple[str, str]:
 
 @dataclass(frozen=True, kw_only=True)
 class TrackingFrames:
-  """Free base, upper trunk and terminal links for a Unitree kinematic tree."""
+  """Free base, upper trunk and terminal links for a humanoid kinematic tree."""
 
   root: str
   torso: str
@@ -101,8 +101,10 @@ def contact_sensors(frames: TrackingFrames):
   )
 
 
-def unitree_asset(spec_fn, actuators, home, *, frames: TrackingFrames):
-  """Unitree RL mjlab action scaling and PD limits, in MJCF joint order."""
+def position_asset(
+  spec_fn, actuators, home, *, frames: TrackingFrames, condim: int = 3
+):
+  """Position control with mjlab action scaling and PD limits, in MJCF joint order."""
   spec = spec_fn()
   config = EntityCfg(
     spec_fn=spec_fn,
@@ -115,7 +117,7 @@ def unitree_asset(spec_fn, actuators, home, *, frames: TrackingFrames):
         geom_names_expr=(".*_collision",),
         contype=1,
         conaffinity=1,
-        condim=3,
+        condim=condim,
         priority=0,
       ),
     ),

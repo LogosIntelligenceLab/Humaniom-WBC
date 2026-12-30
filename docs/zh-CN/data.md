@@ -50,6 +50,26 @@ uvx --from huggingface_hub hf auth login
 
 将 `path` 改为 `data/PartyMimic/data/motions/g1_mix`，保留 `layout: mjlab_g1`。混合目录使用符号链接，请保留原始文件。两个目录都可以使用[多动作训练命令](../../README.zh-CN.md#多动作训练)。这些动作只适用于 G1。PartyMimic 的 RP1 和 Unitree R1 是两款不同的机器人。
 
+### RoboParty RP1
+
+使用 [PartyMimic 的 28 自由度 RP1](https://github.com/Roboparty/PartyMimic/tree/b8836053acb2f096477b896dd5231e498f073aa9/src/partymimic/rp1)，不含 DH116S 手。仓库内的 MJCF 包含外观网格和固定的手掌、脚尖跟踪点。网格仅用于显示，不参与碰撞或惯性计算。RP1 的 Take102 由 G1 示例通过 MuJoCo 逆运动学重定向得到，可直接训练。
+
+要使用 PartyMimic 的 RP1 动作库，请将以下配置保存为 `configs/local/rp1.yaml`。示例路径指向 PartyMimic 仓库自带的跪姿和爬行动作。按照[上游说明](https://github.com/Roboparty/PartyMimic#partymimic-motion-tracking-g1-rp1)重定向完整动作库后，可将路径改为 `data/PartyMimic/data/motions/rp1_mix`。
+
+```yaml
+sources:
+  motions:
+    path: data/PartyMimic/assets/motions/kneel_crawl/rp1
+    layout: mjlab_rp1
+    weight: 1.0
+```
+
+```bash
+uv run python -m scripts.wbc_supermimic.train \
+  --task RoboParty-RP1-WBC-SuperMimic --motion-config configs/local/rp1.yaml \
+  --log-dir logs/rp1-multi
+```
+
 ## 动作源
 
 `path` 可以指向单个 NPZ 文件，也可以指向递归加载的目录。将以下配置保存为 `configs/local/motions.yaml`，训练时传入 `--motion-config configs/local/motions.yaml`。
@@ -76,6 +96,7 @@ sources:
 | [G1](../../src/assets/robots/unitree_g1/xmls/g1-mode_13_15.xml) | 29 | `[T, 36]` | `wrist_yaw_link` | `ankle_roll_link` | [example_g1.yaml](../../configs/example_g1.yaml) |
 | [R1](../../src/assets/robots/unitree_r1/xmls/r1.xml) | 24 | `[T, 31]` | `wrist_roll_link` | `ankle_roll_link` | [example_r1.yaml](../../configs/example_r1.yaml) |
 | [H2](../../src/assets/robots/unitree_h2/xmls/h2.xml) | 29 | `[T, 36]` | `wrist_yaw_link` | `ankle_pitch_link` | [example_h2.yaml](../../configs/example_h2.yaml) |
+| [RP1](../../src/assets/robots/roboparty_rp1/xmls/rp1.xml) | 28 | `[T, 35]` | `wrist_pitch_link` | `ankle_roll_link` | [example_rp1.yaml](../../configs/example_rp1.yaml) |
 
 每个 NPZ 文件存一段动作，所有数值必须有限。世界坐标下的位置单位为米，非零四元数顺序为 `w, x, y, z`，关节角单位为弧度，按对应机型 MJCF 浮动基座之后的关节顺序排列。请在 NPZ 或上级目录的 `manifest.json` 中提供 `joint_names`（仅关节名）或 `qpos_names`（含前 7 个基座分量）。
 
@@ -91,7 +112,7 @@ sources:
 | `body_quat_w` | `[T, B, 4]` | 索引 0 的骨盆姿态 |
 | `joint_pos` | `[T, J]` | 全部关节角 |
 
-请在关节名之外提供以 `pelvis` 开头的 `body_names`。可以保存所有刚体，也可以只保存骨盆（`B = 1`）。对于缺少名称的文件，**仅当**刚体 0 为骨盆且关节列符合 mjlab G1 的 MJCF 顺序时，才可在训练数据源中设置 `layout: mjlab_g1`。这一声明无法识别未标注的错序数据，也不会转换 Isaac Lab 关节顺序。已有名称与声明冲突，或在 R1、H2 任务上使用该声明，都会报错。
+请在关节名之外提供 `body_names`，第一个名称应为 `pelvis`（Unitree）或 `base_link`（RP1）。可以保存所有刚体，也可以只保存骨盆（`B = 1`）。缺少名称时，只有在刚体 0 是骨盆且关节列符合该机型 MJCF 顺序的情况下，才可声明 `layout: mjlab_g1` 或 `layout: mjlab_rp1`。声明与机型或已有名称冲突时会报错。加载器无法识别未标注的错序数据，也不会转换 Isaac Lab 关节顺序。
 
 两种格式共用重采样、正向运动学和速度计算，文件中预存的速度不会参与训练。建议在 NPZ 中写入标量 `fps`。训练时依次采用 YAML 的 `fps`、NPZ 的 `fps`、NPZ 的 `timestep`（秒），缺省为 50 Hz。加载器将动作重采样到 50 Hz。默认 SuperMimic 配置要求每个进程至少有一条重采样后达到 33 帧的动作。
 

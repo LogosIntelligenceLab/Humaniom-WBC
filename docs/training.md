@@ -11,7 +11,7 @@ uv run python -m scripts.wbc_supermimic.train \
   --task Unitree-G1-WBC-SuperMimic-Sparse --log-dir logs/sparse
 ```
 
-Replace `G1` with `R1` or `H2` for another robot. Omit `--motion-config` to use the matching [Take102](data.md#take102) clip or pass a [motion source YAML](data.md#motion-sources) for that robot.
+For Unitree robots, replace `G1` with `R1` or `H2`. For [RoboParty RP1](data.md#roboparty-rp1), replace `Unitree-G1` with `RoboParty-RP1`. Omit `--motion-config` to use the matching [Take102](data.md#take102) clip or pass a [motion source YAML](data.md#motion-sources) for that robot.
 
 Use a new log directory for each run. Add `--dry-run True` to print the resolved configuration without loading clips or starting simulation. Use `--num-envs 32 --stop-after 2` to check data loading and simulation on a small run. SuperMimic needs more steps to fill its replay buffer and start policy updates.
 

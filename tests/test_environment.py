@@ -43,6 +43,7 @@ def test_shared_real_environment(sparse, robot):
   assert ppo.observations == sm.observations
   assert ppo.terminations == sm.terminations
   assert tuple(ppo.rewards) == tuple(sm.rewards)
+  assert ppo.rewards["loco/motion_quality"].params["clearance_weight"] == 3.0
   for name, real in ppo.rewards.items():
     adapted = sm.rewards[name]
     assert real.func is adapted.func
@@ -52,20 +53,18 @@ def test_shared_real_environment(sparse, robot):
   command = ppo.commands["motion"]
   assert command.future_steps == (-8, -4, -2, 0, 1, 2, 3, 4)
   assert command.rewind_prob == 0.8
-  assert command.obs_body_names == ("pelvis",)
-  assert command.sparse_body_names == ("pelvis", *ROBOTS[robot]().frames.effectors)
+  frames = ROBOTS[robot]().frames
+  assert command.obs_body_names == (frames.root,)
+  assert command.sparse_body_names == (frames.root, *frames.effectors)
   assert ("sparse_command" in ppo.observations) is sparse
   assert "feedback" in ppo.observations
   for label, sigma in (("pos", 0.05), ("ori", 0.1)):
     term = ppo.rewards[f"tracking/arm_keypoint_{label}"]
     assert term.weight == 0.5
     assert term.params["sigma"] == sigma
-    assert set(term.params["asset_cfg"].body_names) == set(
-      ROBOTS[robot]().frames.arm_keypoints
-    )
+    assert set(term.params["asset_cfg"].body_names) == set(frames.arm_keypoints)
   assert (
-    ppo.rewards["tracking/body_pos"].params["asset_cfg"].body_names
-    == ROBOTS[robot]().frames.bodies
+    ppo.rewards["tracking/body_pos"].params["asset_cfg"].body_names == frames.bodies
   )
   assert [
     key for key, term in sm.rewards.items() if getattr(term, "binary_target_fn", None)
@@ -152,6 +151,20 @@ def test_root_error_history_wrap_and_partial_reset():
     _, residual = history.update(ref + delta, ref)
   # At step 6 only the first row has a valid three-step-old sample.
   torch.testing.assert_close(residual, torch.tensor([[2.0, -2.0], [3.5, -3.5]]))
+
+
+def test_clearance_penalizes_only_missing_lift_up_to_twenty_mm():
+  params = wbc_env_cfg().rewards["loco/motion_quality"].params
+  reference = torch.tensor([[0, 0], [16, 0], [20, 20], [80, 90], [50, 50]]) / 1000
+  actual = torch.tensor([[-2, 0], [1, 0], [21, 20], [20, 30], [0, -2]]) / 1000
+  actual.requires_grad_()
+  cost = motion_quality.reference_clearance_cost(
+    reference, actual, params["clearance_cap"], params["clearance_scale"]
+  )
+  torch.testing.assert_close(cost, torch.tensor([0.0, 0.045, 0.0, 0.0, 0.16]))
+  cost.sum().backward()
+  # At ground level the policy still receives a gradient to lift the foot.
+  torch.testing.assert_close(actual.grad[-1], torch.tensor([-8.0, 0.0]))
 
 
 def test_quality_tracks_real_steps():
@@ -363,19 +376,17 @@ def test_guard_separates_finite_divergence_and_nan(caplog):
     guard_transition(td, env, metrics, mode="error")
 
 
-def test_motion_quality_omits_unstable_rows():
-  term = SimpleNamespace(
-    ramp=torch.tensor(0.5),
-    recipe={"ankle_acc": 2.0},
-    costs={"ankle_acc": torch.tensor([4.0, 1e20, torch.nan])},
+def test_reward_ema_omits_unstable_rows():
+  env = SimpleNamespace(
+    cfg=None,
+    num_envs=3,
+    device="cpu",
+    reward_manager=SimpleNamespace(
+      active_terms=("loco/motion_quality",),
+      _step_reward=torch.tensor([[4.0], [1e20], [torch.nan]]),
+    ),
+    termination_manager=SimpleNamespace(active_terms=()),
   )
-  invalid = torch.tensor([False, True, True])
-  stats = motion_quality.MotionQuality.metrics(term, invalid)
-  assert stats["quality/raw_ankle_acc"] == 4
-  assert stats["quality/weighted_ankle_acc"] == -4
-  assert (
-    motion_quality.MotionQuality.metrics(term, invalid.fill_(True))[
-      "quality/raw_ankle_acc"
-    ]
-    == 0
-  )
+  meter = RolloutStats(env)
+  meter.update_ema(torch.tensor([False, True, False]))
+  assert meter.stats_ema["reward.loco/motion_quality"] == 4.0

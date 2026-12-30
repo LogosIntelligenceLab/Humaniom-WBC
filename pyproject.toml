@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "humaniom-wbc"
 version = "0.0.1"
-description = "Unitree whole-body control with PPO and SuperMimic."
+description = "Humanoid whole-body control with PPO and SuperMimic."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "licenses/*.txt"]
@@ -41,7 +41,7 @@ include = ["src", "src.*", "scripts", "scripts.*", "configs", "examples"]
 [tool.setuptools.package-data]
 configs = ["example*.yaml"]
 examples = ["*/take102.npz"]
-src = ["assets/robots/**/*.xml", "assets/robots/**/*.stl"]
+src = ["assets/robots/**/*.xml", "assets/robots/**/*.stl", "assets/robots/*/LICENSE"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cu128", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }

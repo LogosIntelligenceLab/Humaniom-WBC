@@ -55,7 +55,6 @@ class RolloutStats:
     self.nonfinite_rows = self._nonfinite_total = 0
     self.diverged_rows = self._diverged_total = 0
     self._totals = torch.zeros(3 + len(self._keys), device=self.device)
-    self.last_invalid = None
     self._ema_sum = torch.zeros(
       len(env.reward_manager.active_terms), device=self.device
     )
@@ -104,7 +103,6 @@ class RolloutStats:
     self.stats[env_ids] = 0.0
 
   def update_ema(self, invalid):
-    self.last_invalid = invalid
     values = self.env.reward_manager._step_reward
     keep = torch.isfinite(values)
     if invalid is not None:

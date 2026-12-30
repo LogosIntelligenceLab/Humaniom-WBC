@@ -1,4 +1,4 @@
-"""Shared Unitree WBC environment configuration."""
+"""Shared WBC environment configuration."""
 
 from mjlab.managers import (
   ObservationGroupCfg,
@@ -121,7 +121,7 @@ def make_robot_env(
   cfg.rewards["loco/feet_air_time"].params["body_names"] = frames.feet
   cfg.rewards["loco/feet_air_time"].params["body2_names"] = bilateral("toe_link")
   events = cfg.events
-  # Foot and hand geoms share the same randomization on all three robots.
+  # Foot and hand geoms share the same randomization across robots.
   for name in ("contact_friction", "contact_solref"):
     events[name].params["asset_cfg"] = SceneEntityCfg(
       "robot", geom_names=r"^(left|right)_(foot\d+|hand)_collision$"

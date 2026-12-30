@@ -8,13 +8,18 @@ import pytest
 
 from src.assets.robots import ROBOTS
 from src.tasks.wbc.config.env_cfgs import wbc_env_cfg
-from src.tasks.wbc_supermimic.rl.algorithms.mirror import joints, opposite
+from src.tasks.wbc_supermimic.rl.algorithms.mirror import (
+  joint_mirror_signs,
+  joints,
+  opposite,
+)
 
 
 @pytest.mark.parametrize(
   "robot,waist,wrist,foot",
   (
     ("g1", ("yaw", "roll", "pitch"), "wrist_yaw_link", "ankle_roll_link"),
+    ("rp1", ("roll", "yaw"), "wrist_pitch_link", "ankle_roll_link"),
     ("r1", ("roll", "yaw"), "wrist_roll_link", "ankle_roll_link"),
     ("h2", ("yaw", "roll", "pitch"), "wrist_yaw_link", "ankle_pitch_link"),
   ),
@@ -23,18 +28,21 @@ def test_tracking_frames_follow_kinematic_tree(robot, waist, wrist, foot):
   cfg = wbc_env_cfg(robot=robot, sparse=True)
   model = cfg.scene.entities["robot"].spec_fn().compile()
   motion = cfg.commands["motion"]
-  base = model.body("pelvis").id
+  root, torso = (
+    ("base_link", "waist_yaw_link") if robot == "rp1" else ("pelvis", "torso_link")
+  )
+  base = model.body(root).id
   assert model.jnt_type[0] == mujoco.mjtJoint.mjJNT_FREE
   assert model.jnt_bodyid[0] == base
-  assert motion.root_body_name == motion.anchor_body_name == "pelvis"
+  assert motion.root_body_name == motion.anchor_body_name == root
   assert motion.sparse_body_names == (
-    "pelvis",
+    root,
     f"left_{wrist}",
     f"right_{wrist}",
     f"left_{foot}",
     f"right_{foot}",
   )
-  trunk = model.body("torso_link").id
+  trunk = model.body(torso).id
   for axis in reversed(waist):
     assert model.joint(f"waist_{axis}_joint").bodyid[0] == trunk
     trunk = model.body_parentid[trunk]
@@ -44,7 +52,7 @@ def test_tracking_frames_follow_kinematic_tree(robot, waist, wrist, foot):
     names = (
       params["body_names"] if key == "root_pos" else params["asset_cfg"].body_names
     )
-    assert names == ("torso_link",)
+    assert names == (torso,)
 
   quality = cfg.rewards["loco/motion_quality"].params
   air = cfg.rewards["loco/feet_air_time"].params
@@ -78,15 +86,20 @@ def test_mirrored_joint_motion_reflects_all_targets(robot):
   source, mirror = mujoco.MjData(model), mujoco.MjData(model)
   rng = np.random.default_rng(4)
   source.qpos[7:] = rng.uniform(*model.jnt_range[1:].T)
-  permutation = joints([model.joint(i).name for i in range(1, model.njnt)])
+  permutation = joints(
+    [model.joint(i).name for i in range(1, model.njnt)], signs=joint_mirror_signs(model)
+  )
   mirror.qpos[7:] = [sign * source.qpos[7 + i] for i, sign in permutation]
   for data in (source, mirror):
     mujoco.mj_kinematics(model, data)
   reflection = np.diag([1, -1, 1])
   for name in set(motion.tracking_body_names + motion.sparse_body_names):
     a, b = model.body(name).id, model.body(opposite(name)).id
-    # G1's shoulder origins differ by 0.01 mm under reflection.
-    np.testing.assert_allclose(mirror.xpos[b], reflection @ source.xpos[a], atol=2e-5)
+    expected = reflection @ source.xpos[a]
+    # RP1's hip and waist centerline is 3.013 mm to the right of base_link.
+    if robot == "rp1" and name != motion.root_body_name:
+      expected[1] -= 2 * 0.003013
+    np.testing.assert_allclose(mirror.xpos[b], expected, atol=2e-5)
     np.testing.assert_allclose(
       mirror.xmat[b].reshape(3, 3),
       reflection @ source.xmat[a].reshape(3, 3) @ reflection,

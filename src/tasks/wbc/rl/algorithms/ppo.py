@@ -182,12 +182,6 @@ class GroupedPPO(PPO):
 
   def update(self):
     info = self.train_policy(self.data)
-    if "loco/motion_quality" in getattr(self.env.cfg, "rewards", {}):
-      quality = self.env.unwrapped.reward_manager.get_term_cfg("loco/motion_quality")
-      info.update(quality.func.metrics(self.env.metrics.last_invalid))
-      info["controlled/nominal_local_batch"] = self.data.numel()
-      info["controlled/global_batch"] = self.data.numel() * aa.get_world_size()
-      info["controlled/valid_rows"] = (~self.data["is_init"]).sum().item()
     self.data = None
     self.num_updates += 1
     info.update(self._raw_actor.distribution.metrics(self.joint_names))

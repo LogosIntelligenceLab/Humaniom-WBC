@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Blog post](https://logosintelligence.ai/research/humaniom-wbc/) · [Hugging Face](https://huggingface.co/SuLvXiangXin/Humaniom-WBC-G1-v1.0) · [Deployment Workbench](https://github.com/LogosIntelligenceLab/Sim2real-Workbench)
 
-Humaniom-WBC trains humanoid whole-body controllers to track reference motions in MuJoCo Warp. It supports Unitree G1, R1, and H2, with ONNX export and closed-loop evaluation in MuJoCo.
+Humaniom-WBC trains humanoid whole-body controllers to track reference motions in MuJoCo Warp. It supports Unitree G1, R1, H2 and RoboParty RP1, with ONNX export and closed-loop evaluation in MuJoCo.
 
 **PPO** learns from simulated trajectories. **SuperMimic** trains a world model and updates the policy on imagined trajectories. Both use the same motion data, tracking environment, rewards, and termination rules. See [Algorithms and environments](docs/algorithm.md).
 
@@ -37,7 +37,7 @@ Each robot has its own 29-second example. Omit `--motion-config` to use it. Chec
 
 ## Training tasks
 
-Replace `G1` with `R1` or `H2` to switch robots. Select the reference input through the task ID.
+For Unitree robots, replace `G1` with `R1` or `H2`. For [RoboParty RP1](docs/data.md#roboparty-rp1), replace `Unitree-G1` with `RoboParty-RP1`. Select the reference input through the task ID.
 
 | Algorithm | Training module | Dense task ID | Sparse task ID |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ sources:
     shard: true
 ```
 
-For your own [robot-specific NPZ files](docs/data.md#motion-sources), set `path` to a file or directory. Omit `layout` for native `qpos` clips and omit `shard` for single files. Retarget G1 motions before using them with R1 or H2.
+For your own [robot-specific NPZ files](docs/data.md#motion-sources), set `path` to a file or directory. Omit `layout` for native `qpos` clips and omit `shard` for single files. Retarget G1 motions before using them with R1, H2 or RP1.
 
 ```bash
 uv run python -m scripts.wbc_supermimic.train \
@@ -95,7 +95,7 @@ uv run python -m scripts.wbc.export \
   --checkpoint logs/train/checkpoint_latest.pt --output-dir logs/deploy
 ```
 
-G1 evaluation defaults to the 228 MotionDecode clips from [Sim2Real](https://github.com/EGalahad/sim2real). For R1 and H2, use [custom motions](docs/evaluation.md#custom-motions) for the matching robot.
+G1 evaluation defaults to the 228 MotionDecode clips from [Sim2Real](https://github.com/EGalahad/sim2real). For R1, H2 and RP1, use [custom motions](docs/evaluation.md#custom-motions) for the matching robot.
 
 ```bash
 uv run python -m scripts.wbc.eval_sim2real.download

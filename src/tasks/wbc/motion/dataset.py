@@ -12,6 +12,8 @@ from tensordict import TensorClass
 
 from src.assets.robots import DEFAULT_ROBOT, ROBOTS
 
+from .config import MJLAB_LAYOUTS
+
 
 class MotionData(TensorClass):
   """A batch of command frames, indexed by environment and reference offset."""
@@ -61,14 +63,19 @@ def _check_joint_order(metadata, robot, order, path):
   return found
 
 
-def _mjlab_qpos(clip, path, order, body_names, layout):
+@cache
+def _root_body(robot):
+  return ROBOTS[robot]().frames.root
+
+
+def _mjlab_qpos(clip, path, order, body_names, layout, robot):
   if body_names is None:
     if not layout:
       raise ValueError(f"Missing body_names for mjlab motion in {path}")
   else:
     names = np.asarray(body_names).astype(str)
-    if names.ndim != 1 or not names.size or names[0] != "pelvis":
-      raise ValueError(f"Expected pelvis at body index 0 in {path}")
+    if names.ndim != 1 or not names.size or names[0] != _root_body(robot):
+      raise ValueError(f"Expected {_root_body(robot)} at body index 0 in {path}")
 
   pos, quat, joints = clip["body_pos_w"], clip["body_quat_w"], clip["joint_pos"]
   if (
@@ -93,7 +100,7 @@ def read_qpos(
   order = joint_order(robot)
   nq = 7 + len(order)
   path = Path(path)
-  if layout is not None and (layout != "mjlab_g1" or robot != "g1"):
+  if layout is not None and MJLAB_LAYOUTS.get(layout) != robot:
     raise ValueError(f"Unexpected layout {layout} for {robot} in {path}")
   with np.load(path, allow_pickle=False) as clip:
     native = "qpos" in clip.files
@@ -121,7 +128,7 @@ def read_qpos(
     if native:
       qpos = np.asarray(clip["qpos"], dtype=np.float64)
     else:
-      qpos = _mjlab_qpos(clip, path, order, bodies, layout)
+      qpos = _mjlab_qpos(clip, path, order, bodies, layout, robot)
     if source_fps is None:
       if "fps" in clip:
         source_fps = float(clip["fps"].item())

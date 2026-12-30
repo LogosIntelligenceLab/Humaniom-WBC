@@ -251,7 +251,10 @@ def make_wbc_env_cfg() -> WbcEnvCfg:
       func=MotionQuality,
       weight=1.0,
       params={
-        "recipe": {"ankle_acc": 1e-6, "clearance": 0.1},
+        "ankle_acc_weight": 1e-6,
+        "clearance_weight": 3.0,
+        "clearance_cap": 0.02,
+        "clearance_scale": 0.05,
         "body_names": (),
         "joint_names": (),
       },

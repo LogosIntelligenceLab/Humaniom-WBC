@@ -8,6 +8,7 @@ import yaml
 
 from src import SRC_PATH
 
+MJLAB_LAYOUTS = {"mjlab_g1": "g1", "mjlab_rp1": "rp1"}
 PROJECT_ROOT = SRC_PATH.resolve().parent
 
 
@@ -50,7 +51,7 @@ def load_motion_config(path: Path) -> MotionMixtureCfg:
       raise ValueError(f"Empty motion path for {name}")
     if not isinstance(raw.get("shard", False), bool):
       raise ValueError(f"Expected boolean shard option for {name}")
-    if raw.get("layout") not in (None, "mjlab_g1"):
+    if raw.get("layout") not in (None, *MJLAB_LAYOUTS):
       raise ValueError(f"Unsupported motion layout for {name}: {raw['layout']}")
     for key in ("weight", "fps"):
       v = raw.get(key)

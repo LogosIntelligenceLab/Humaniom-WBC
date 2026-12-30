@@ -16,7 +16,7 @@ G1 CPU and GPU evaluation use [Sim2Real torque limits](https://github.com/EGalah
 
 For each robot, the evaluator sets armature and friction loss before model compilation and runs forward dynamics on reset to initialize the solver. It resamples G1 references to 50 Hz in FP32 and quantizes joint angles, world body positions, and quaternions separately to FP16. Local displacement and end-effector rotations follow Sim2Real’s FP16 intermediate calculations. Pelvis heading is aligned to the initial frame. Policy inputs remain FP32.
 
-For Dense R1 and H2 policies, check `motion.heading` in the exported `policy.yaml`. When it is `twist`, compute heading from the normalized `(w, 0, 0, z)` part of the reference pelvis quaternion. See [twist_yaw_quat](../src/tasks/wbc/utils/math.py) for the inverted pose fallback. Older policies without this field and G1 keep the projected-axis heading.
+For Dense R1, H2 and RP1 policies, check `motion.heading` in the exported `policy.yaml`. When it is `twist`, compute heading from the normalized `(w, 0, 0, z)` part of the reference pelvis quaternion. See [twist_yaw_quat](../src/tasks/wbc/utils/math.py) for the inverted pose fallback. Older policies without this field and G1 keep the projected-axis heading.
 
 `summary.json` records the physics backend, ONNX Runtime version, GPU batch size, and the Sim2Real revision for G1. Re-evaluate historical checkpoints with the same settings. Small numerical differences can change contact-rich trajectories. Use the official evaluation scripts for [leaderboard](https://haoyangweng.pages.dev/sim2real/leaderboard/) submissions.
 
@@ -50,7 +50,7 @@ uv run python -m scripts.wbc.eval_sim2real --device cpu \
 
 ## Custom motions
 
-Use `--motions` with an NPZ file or directory matching the policy's robot. This is required for R1 and H2. For example, after training and exporting an R1 policy to `logs/r1-deploy`, run the following command. For H2, use an H2 policy and `--motions examples/h2`.
+Use `--motions` with an NPZ file or directory matching the policy's robot. This is required for R1, H2 and RP1. For example, after training and exporting an R1 policy to `logs/r1-deploy`, run the following command. For H2, use an H2 policy and `--motions examples/h2`. For RP1, use an RP1 policy and `--motions examples/rp1`.
 
 ```bash
 uv run python -m scripts.wbc.eval_sim2real \
@@ -71,6 +71,8 @@ Keep `policy.yaml` and `policy.onnx` together. `validation.json` reports differe
 | R1 Sparse | `policy[450]`, `sparse_command[360]`, `feedback[288]` | `action[24]` |
 | H2 Dense | `policy[535]`, `command[304]`, `feedback[288]` | `action[29]` |
 | H2 Sparse | `policy[535]`, `sparse_command[360]`, `feedback[288]` | `action[29]` |
+| RP1 Dense | `policy[518]`, `command[296]`, `feedback[288]` | `action[28]` |
+| RP1 Sparse | `policy[518]`, `sparse_command[360]`, `feedback[288]` | `action[28]` |
 
 The model includes normalization. Follow `policy_joint_names` and convert actions to joint targets with `default_joint_pos + action_scale * action`.
 

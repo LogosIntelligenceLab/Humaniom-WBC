@@ -1,4 +1,4 @@
-"""Evaluate G1 on MotionDecode or a Unitree policy on matching custom clips."""
+"""Evaluate G1 on MotionDecode or a humanoid policy on matching custom clips."""
 
 import argparse
 import csv

@@ -11,7 +11,7 @@ uv run python -m scripts.wbc_supermimic.train \
   --task Unitree-G1-WBC-SuperMimic-Sparse --log-dir logs/sparse
 ```
 
-将任务 ID 中的 `G1` 换成 `R1` 或 `H2` 可切换机型。省略 `--motion-config` 时默认加载对应机型的 [Take102](data.md#take102)。训练自己的数据时，传入对应机型的[动作源 YAML](data.md#动作源)。
+Unitree 机型可将任务 ID 中的 `G1` 换成 `R1` 或 `H2`。训练 [RoboParty RP1](data.md#roboparty-rp1) 时，将 `Unitree-G1` 换成 `RoboParty-RP1`。省略 `--motion-config` 时默认加载对应机型的 [Take102](data.md#take102)。训练自己的数据时，传入对应机型的[动作源 YAML](data.md#动作源)。
 
 每次训练使用新的日志目录。加 `--dry-run True` 可以打印最终配置，此时尚未读取动作文件或启动仿真。加 `--num-envs 32 --stop-after 2` 可以用少量环境检查数据加载和仿真。SuperMimic 需要更多步数积累回放数据后才开始更新策略。
 

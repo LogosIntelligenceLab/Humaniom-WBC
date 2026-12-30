@@ -1,0 +1,4 @@
+sources:
+  take102:
+    path: examples/rp1
+    weight: 1.0

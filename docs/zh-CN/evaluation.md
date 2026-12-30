@@ -16,7 +16,7 @@ G1 的 CPU 和 GPU 评测均采用 [Sim2Real 的关节扭矩上限](https://gith
 
 所有机型在编译模型前设置关节转子惯量和摩擦力，重置时执行一次前向动力学计算，初始化约束求解器。G1 参考动作先用 FP32 重采样到 50 Hz，再对关节角、各身体的世界位置和四元数分别做 FP16 量化。参考轨迹的局部位移和末端旋转保留 Sim2Real 的 FP16 中间运算，骨盆朝向按首帧校准。策略输入仍为 FP32。
 
-部署 R1 和 H2 的 Dense 策略时，请检查导出的 `policy.yaml`。若 `motion.heading` 为 `twist`，将参考骨盆四元数的 `(w, 0, 0, z)` 分量归一化得到朝向，倒置时的处理见 [twist_yaw_quat](../../src/tasks/wbc/utils/math.py)。没有该字段的旧策略和 G1 仍使用坐标轴投影。
+部署 R1、H2 和 RP1 的 Dense 策略时，请检查导出的 `policy.yaml`。若 `motion.heading` 为 `twist`，将参考骨盆四元数的 `(w, 0, 0, z)` 分量归一化得到朝向，倒置时的处理见 [twist_yaw_quat](../../src/tasks/wbc/utils/math.py)。没有该字段的旧策略和 G1 仍使用坐标轴投影。
 
 `summary.json` 记录物理后端、ONNX Runtime 版本、GPU 批大小和 G1 对照的 Sim2Real 版本。与历史权重比较时，应使用同一版评测器和相同参数重新评测。即使使用同一权重，接触动作的闭环轨迹也可能因数值差异而分叉。[正式榜单](https://haoyangweng.pages.dev/sim2real/zh-Hans/leaderboard/)以官方评测脚本为准。
 
@@ -50,7 +50,7 @@ uv run python -m scripts.wbc.eval_sim2real --device cpu \
 
 ## 自定义动作
 
-用 `--motions` 指定与策略机型匹配的 NPZ 文件或目录。R1 和 H2 必须指定此参数，例如将 R1 策略导出到 `logs/r1-deploy` 后，运行以下命令。评测 H2 时请换成 H2 策略，并使用 `--motions examples/h2`。
+用 `--motions` 指定与策略机型匹配的 NPZ 文件或目录。R1、H2 和 RP1 必须指定此参数，例如将 R1 策略导出到 `logs/r1-deploy` 后，运行以下命令。评测 H2 时请换成 H2 策略，并使用 `--motions examples/h2`。RP1 策略使用 `--motions examples/rp1`。
 
 ```bash
 uv run python -m scripts.wbc.eval_sim2real \
@@ -71,6 +71,8 @@ uv run python -m scripts.wbc.eval_sim2real \
 | R1 Sparse | `policy[450]`、`sparse_command[360]`、`feedback[288]` | `action[24]` |
 | H2 Dense | `policy[535]`、`command[304]`、`feedback[288]` | `action[29]` |
 | H2 Sparse | `policy[535]`、`sparse_command[360]`、`feedback[288]` | `action[29]` |
+| RP1 Dense | `policy[518]`、`command[296]`、`feedback[288]` | `action[28]` |
+| RP1 Sparse | `policy[518]`、`sparse_command[360]`、`feedback[288]` | `action[28]` |
 
 模型内置归一化。关节按 `policy_joint_names` 排列，目标角为 `default_joint_pos + action_scale * action`。
 

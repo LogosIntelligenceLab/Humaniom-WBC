@@ -6,7 +6,7 @@ import mujoco
 
 from mjlab.actuator import BuiltinPositionActuatorCfg
 from mjlab.entity import EntityCfg
-from src.assets.robots.wbc import AssetSpec, TrackingFrames, unitree_asset
+from src.assets.robots.wbc import AssetSpec, TrackingFrames, position_asset
 
 
 def get_spec() -> mujoco.MjSpec:
@@ -79,7 +79,7 @@ def get_r1_asset() -> AssetSpec:
     },
     joint_vel={".*": 0.0},
   )
-  return unitree_asset(
+  return position_asset(
     get_spec,
     actuators,
     home,

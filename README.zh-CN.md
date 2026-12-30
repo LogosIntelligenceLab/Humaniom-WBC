@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [技术博客](https://logosintelligence.ai/research/humaniom-wbc/) · [Hugging Face](https://huggingface.co/SuLvXiangXin/Humaniom-WBC-G1-v1.0) · [部署工作台](https://github.com/LogosIntelligenceLab/Sim2real-Workbench)
 
-Humaniom-WBC 是人形机器人全身控制框架，支持 Unitree G1、R1 和 H2。你可以在 MuJoCo Warp 中训练动作跟踪策略，导出 ONNX 模型，并在 MuJoCo 中进行闭环评测。
+Humaniom-WBC 是人形机器人全身控制框架，支持 Unitree G1、R1、H2 和 RoboParty RP1。你可以在 MuJoCo Warp 中训练动作跟踪策略，导出 ONNX 模型，并在 MuJoCo 中进行闭环评测。
 
 **PPO** 直接从仿真轨迹学习。**SuperMimic** 训练世界模型，用预测的轨迹更新策略。两种算法共用动作数据、跟踪环境、奖励和终止条件。详见[算法与环境](docs/zh-CN/algorithm.md)。
 
@@ -37,7 +37,7 @@ uv run python -m scripts.wbc.train --task Unitree-G1-WBC --log-dir logs/train
 
 ## 选择训练任务
 
-将任务 ID 中的 `G1` 换成 `R1` 或 `H2` 即可切换机型。参考输入也由任务 ID 指定。
+Unitree 机型可将任务 ID 中的 `G1` 换成 `R1` 或 `H2`。训练 [RoboParty RP1](docs/zh-CN/data.md#roboparty-rp1) 时，将 `Unitree-G1` 换成 `RoboParty-RP1`。参考输入也由任务 ID 指定。
 
 | 算法 | 训练模块 | Dense 任务 ID | Sparse 任务 ID |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ sources:
     shard: true
 ```
 
-使用[自己的 NPZ 数据](docs/zh-CN/data.md#动作源)时，将 `path` 指向对应机型的文件或目录。原生 `qpos` 文件无需填写 `layout`，单个文件请去掉 `shard`。G1 动作需要先重定向到 R1 或 H2 才能用于对应机型。
+使用[自己的 NPZ 数据](docs/zh-CN/data.md#动作源)时，将 `path` 指向对应机型的文件或目录。原生 `qpos` 文件无需填写 `layout`，单个文件请去掉 `shard`。G1 动作需要先重定向到 R1、H2 或 RP1 才能用于对应机型。
 
 ```bash
 uv run python -m scripts.wbc_supermimic.train \
@@ -95,7 +95,7 @@ uv run python -m scripts.wbc.export \
   --checkpoint logs/train/checkpoint_latest.pt --output-dir logs/deploy
 ```
 
-G1 默认使用 [Sim2Real](https://github.com/EGalahad/sim2real) 的 228 段 MotionDecode 动作评测。R1 和 H2 请使用[对应机型的自定义动作](docs/zh-CN/evaluation.md#自定义动作)。
+G1 默认使用 [Sim2Real](https://github.com/EGalahad/sim2real) 的 228 段 MotionDecode 动作评测。R1、H2 和 RP1 请使用[对应机型的自定义动作](docs/zh-CN/evaluation.md#自定义动作)。
 
 ```bash
 uv run python -m scripts.wbc.eval_sim2real.download

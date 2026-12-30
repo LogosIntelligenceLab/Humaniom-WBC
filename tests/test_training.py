@@ -115,7 +115,13 @@ def test_train_and_resume(task, tmp_path):
     assert state["completed_iterations"] == completed
     robot = task.split("-")[1].lower()
     assert state["infos"]["deployment"]["robot"] == robot
-    joints = 24 if robot == "r1" else 29
+    if robot == "rp1" and phase == "fresh":
+      initial = torch.load(
+        out / "checkpoint_0.pt", map_location="cpu", weights_only=True
+      )
+      std = initial["actor_state_dict"]["distribution.std_param"]
+      torch.testing.assert_close(std, torch.full((28,), 0.5))
+    joints = {"r1": 24, "rp1": 28}.get(robot, 29)
     policy = 42 + 17 * joints
     dense = 8 * (9 + joints)
     target = 360 if task.endswith("-Sparse") else dense

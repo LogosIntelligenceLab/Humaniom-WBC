@@ -1,5 +1,9 @@
 """Sagittal reflection for humanoid motion tracking. Permutations address unnormalized values."""
 
+from functools import partial
+
+import mujoco
+import numpy as np
 import torch
 
 from src.tasks.wbc.motion.multi_dataset import _FLOAT_MOTION_DATA_FIELD_NAMES
@@ -40,11 +44,29 @@ def vec(signs):
   return list(enumerate(signs))
 
 
-def joints(names):
+def joint_mirror_signs(model, *, prefix=""):
+  """Reflect hinge axes at rest. RP1 reverses several right-side pitch axes."""
+  data = mujoco.MjData(model)
+  mujoco.mj_kinematics(model, data)
+  axes = {
+    model.joint(i).name.removeprefix(prefix): data.xaxis[i]
+    for i in range(model.njnt)
+    if model.jnt_type[i] == mujoco.mjtJoint.mjJNT_HINGE
+    and model.joint(i).name.startswith(prefix)
+  }
+  signs = {}
+  for name, axis in axes.items():
+    # Rotation axes transform as axial vectors under sagittal reflection.
+    dot = (axis * ANG) @ axes[opposite(name)]
+    if not np.isclose(abs(dot), 1.0):
+      raise ValueError(f"Joint axes are not mirror images for {name}")
+    signs[name] = 1 if dot > 0 else -1
+  return signs
+
+
+def joints(names, *, signs):
   names = list(names)
-  return [
-    (names.index(opposite(n)), -1 if "_yaw" in n or "_roll" in n else 1) for n in names
-  ]
+  return [(names.index(opposite(n)), signs[n]) for n in names]
 
 
 class Perm:
@@ -104,9 +126,11 @@ class WbcMirror:
     def perm(spec):
       return Perm(spec, device)
 
+    signs = joint_mirror_signs(env.unwrapped.sim.mj_model, prefix="robot/")
+    mirror_joints = partial(joints, signs=signs)
     jn = command.asset.joint_names
-    act = joints(ctrl.joint_names)
-    q = joints(jn)
+    act = mirror_joints(ctrl.joint_names)
+    q = mirror_joints(jn)
     assert len(jn) == len(act) and learner.dynamics.qacc_dim == 4
     assert env.prediction_slices == {
       "loco/self_collisions": slice(0, 1),
@@ -119,7 +143,7 @@ class WbcMirror:
     )
     self.binary = perm(vec([1]) + [(2, 1), (1, 1)])
     quality = env.unwrapped.reward_manager.get_term_cfg("loco/motion_quality")
-    self.ankle = perm(joints(quality.params["joint_names"]))
+    self.ankle = perm(mirror_joints(quality.params["joint_names"]))
     b = dataset.body_names
     field_specs = {
       k: blocks(b, s)
@@ -131,7 +155,8 @@ class WbcMirror:
       )
     }
     field_specs.update(
-      joint_pos=joints(dataset.joint_names), joint_vel=joints(dataset.joint_names)
+      joint_pos=mirror_joints(dataset.joint_names),
+      joint_vel=mirror_joints(dataset.joint_names),
     )
     assert [
       len(field_specs[k]) for k in _FLOAT_MOTION_DATA_FIELD_NAMES
@@ -141,7 +166,7 @@ class WbcMirror:
     histories = []
     for name, cfg, span in policy.observations.policy:
       if name in ("joint_pos_history", "joint_vel_history"):
-        spec = joints([jn[i] for i in cfg.func.joint_ids])
+        spec = mirror_joints([jn[i] for i in cfg.func.joint_ids])
       else:
         spec = {
           "root_ang_vel_history": vec(ANG),
@@ -171,7 +196,7 @@ class WbcMirror:
       target = (
         [vec(XYZ)] * count
         + [vec(XYZ + ANG)] * count
-        + [joints(command.tracking_joint_names)] * count
+        + [mirror_joints(command.tracking_joint_names)] * count
       )
     else:
       assert groups == ["policy", "sparse_command", "feedback"]

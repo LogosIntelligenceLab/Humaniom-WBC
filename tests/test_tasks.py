@@ -17,10 +17,10 @@ from src.tasks.wbc_supermimic.rl.config import SuperMimicAlgorithmCfg
 
 def test_registered_tasks():
   assert PPO_CONFIGS.keys() == SUPERMIMIC_CONFIGS.keys() == ROBOTS.keys()
-  assert len(TASKS) == 12
+  assert len(TASKS) == 16
   assert set(TASKS) == {
-    f"Unitree-{robot}-WBC{algo}{variant}"
-    for robot in ("G1", "R1", "H2")
+    f"{robot}-WBC{algo}{variant}"
+    for robot in ("Unitree-G1", "Unitree-R1", "Unitree-H2", "RoboParty-RP1")
     for algo in ("", "-SuperMimic")
     for variant in ("", "-Sparse")
   }
@@ -38,9 +38,7 @@ def test_training_recipe(task):
     asdict(env), sort_keys=False
   )
   assert cfg.agent == configs[robot].runner_cfg(sparse=sparse)
-  assert cfg.agent.experiment_name == task.removeprefix("Unitree-").lower().replace(
-    "-", "_"
-  )
+  assert cfg.agent.experiment_name == task.split("-", 1)[1].lower().replace("-", "_")
   assert cfg.env.total_iters == cfg.agent.max_iterations
   cfg = prepare_train_config(cfg)
   agent = cfg.agent
@@ -60,6 +58,7 @@ def test_training_recipe(task):
   sample = motion.motion.sources["take102"]
   root = Path(__file__).resolve().parents[1]
   assert cfg.env.robot_name == robot
+  assert agent.actor.distribution_cfg["init_std"] == (0.5 if robot == "rp1" else 1.0)
   assert agent.hip_knee_std_scale == (0.5 if robot == "h2" else 1.0)
   assert cfg.motion_config == root / "configs" / f"example_{robot}.yaml"
   assert Path(sample.path) == root / "examples" / robot

@@ -29,7 +29,7 @@ def robot(request):
 
 def test_four_point_fk_and_gradient(robot):
   model, bodies, names, reference, effectors = robot
-  fk = PelvisForwardKinematics(model, "pelvis", effectors, names, "cpu")
+  fk = PelvisForwardKinematics(model, bodies[0], effectors, names, "cpu")
   generator = torch.Generator().manual_seed(15)
   q = torch.randn(8, len(names), generator=generator, requires_grad=True)
   zero = torch.zeros(8, 3)
@@ -51,7 +51,7 @@ def test_four_point_fk_and_gradient(robot):
 def test_reset_recovers_root_link_twist_from_subtree_cvel(robot):
   model, bodies, names, reference, _ = robot
   cmd = SimpleNamespace(
-    _reset_fk=PelvisForwardKinematics(model, "pelvis", bodies, names, "cpu"),
+    _reset_fk=PelvisForwardKinematics(model, bodies[0], bodies, names, "cpu"),
     _mass_fraction=torch.tensor(
       model.body_mass[1:, None] / model.body_mass.sum(), dtype=torch.float32
     ),
